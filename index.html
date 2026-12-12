@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Sound Levels</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+textarea{min-height:80px}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+td.en{direction:ltr;text-align:right}
+.err{color:var(--warn);font-weight:600}
+.big{direction:rtl;text-align:center;background:#f0f7fb;border-radius:8px;padding:10px;margin-top:10px;font-size:1rem}
+.big .ltr{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,Consolas,monospace}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Sound Levels</h1>
+  <p>شدة الصوت والديسيبل، ومستوى مصدر على مسافة، وجمع الأصوات، والبعد بيخفّض كام</p>
+</header>
+<main>
+<section>
+  <h2>1) شدة ← ديسيبل، وديسيبل ← شدة</h2>
+  <div class="grid">
+    <div><label for="inten">الشدة (W/m²)</label><input id="inten" value="0.000001"></div>
+    <div><label for="level">أو المستوى (dB)</label><input id="level" value="60"></div>
+  </div>
+  <p class="hint">أضعف صوت تسمعه الأذن 1e-12 W/m²، وده الصفر في الديسيبل.</p>
+  <p style="margin-top:12px"><button onclick="runLevel()">من الشدة للمستوى</button> <button onclick="runIntensity()">من المستوى للشدة</button></p>
+  <div id="lout"></div>
+</section>
+
+<section>
+  <h2>2) مصدر على مسافة</h2>
+  <div class="grid">
+    <div><label for="power">قدرة المصدر (W)</label><input id="power" value="1"></div>
+    <div><label for="dist">المسافة (m)</label><input id="dist" value="1"></div>
+  </div>
+  <p class="hint">الصوت بيتوزع على كرة، فالشدة = القدرة ÷ (4π نصف القطر²).</p>
+  <p style="margin-top:12px"><button onclick="runDistance()">احسب</button></p>
+  <div id="dout"></div>
+</section>
+
+<section>
+  <h2>3) أكتر من مصدر مع بعض</h2>
+  <div class="grid"><div><label for="levels">المستويات (dB مفصولة بفاصلة)</label><input id="levels" value="60, 60"></div></div>
+  <p class="hint">المستويات بتتجمع كشدات مش كأرقام، فاتنين 60 مع بعض بيدّوا 63 مش 120.</p>
+  <p style="margin-top:12px"><button onclick="runCombine()">اجمع</button></p>
+  <div id="cout"></div>
+</section>
+
+<section>
+  <h2>4) البعد والتغيير في المستوى</h2>
+  <div class="grid">
+    <div><label for="r1">المسافة الأولى (m)</label><input id="r1" value="1"></div>
+    <div><label for="r2">المسافة التانية (m)</label><input id="r2" value="2"></div>
+    <div><label for="drop">أو انخفاض مطلوب (dB)</label><input id="drop" value="6.0206"></div>
+  </div>
+  <p style="margin-top:12px"><button onclick="runChange()">التغيير</button> <button onclick="runDrop()">المسافة للانخفاض</button></p>
+  <div id="chout"></div>
+</section>
+<footer>Amer Karim · مستويات الصوت · كل رقم من lib.js نفسه اللي الاختبارات بتشتغل عليه</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function num(id){return Number(document.getElementById(id).value);}
+function fail(id,e){document.getElementById(id).innerHTML='<p class="err">'+e.message+'</p>';}
+function row(t,v){return '<tr><th>'+t+'</th><td class="num">'+v+'</td></tr>';}
+
+function runLevel(){
+  try{
+    var L=SoundLevels.levelFromIntensity(num('inten'));
+    document.getElementById('lout').innerHTML='<div class="big">المستوى = <span class="ltr">'+L.toFixed(4)+' dB</span></div>';
+  }catch(e){fail('lout',e);}
+}
+
+function runIntensity(){
+  try{
+    var I=SoundLevels.intensityFromLevel(num('level'));
+    document.getElementById('lout').innerHTML='<div class="big">الشدة = <span class="ltr">'+I.toExponential(4)+' W/m²</span></div>';
+  }catch(e){fail('lout',e);}
+}
+
+function runDistance(){
+  try{
+    var I=SoundLevels.intensityFromPower(num('power'),num('dist'));
+    var L=SoundLevels.levelAtDistance(num('power'),num('dist'));
+    document.getElementById('dout').innerHTML='<table>'+
+      row('الشدة (W/m²)',I.toExponential(4))+
+      row('المستوى (dB)',L.toFixed(4))+'</table>';
+  }catch(e){fail('dout',e);}
+}
+
+function runCombine(){
+  try{
+    var list=document.getElementById('levels').value.split(',').map(function(s){return s.trim();}).filter(function(s){return s;});
+    var L=SoundLevels.combinedLevel(list);
+    document.getElementById('cout').innerHTML='<div class="big">المستوى المجموع = <span class="ltr">'+L.toFixed(4)+' dB</span></div>';
+  }catch(e){fail('cout',e);}
+}
+
+function runChange(){
+  try{
+    var d=SoundLevels.levelChange(num('r1'),num('r2'));
+    document.getElementById('chout').innerHTML='<div class="big">التغيير = <span class="ltr">'+d.toFixed(4)+' dB</span></div>';
+  }catch(e){fail('chout',e);}
+}
+
+function runDrop(){
+  try{
+    var r=SoundLevels.distanceForDrop(num('drop'),num('r1'));
+    document.getElementById('chout').innerHTML='<div class="big">المسافة = <span class="ltr">'+r.toFixed(4)+' m</span></div>';
+  }catch(e){fail('chout',e);}
+}
+</script>
+</html>

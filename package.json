@@ -1,0 +1,10 @@
+{
+  "name": "amer-karim-sound-levels",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sound levels by Amer Karim: intensity and the decibel scale, the level of a source at a distance, combining sources, and what moving further away does",
+  "type": "commonjs",
+  "scripts": { "test": "node --test" },
+  "license": "MIT",
+  "author": "Amer Karim"
+}
